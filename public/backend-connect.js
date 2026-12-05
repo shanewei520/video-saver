@@ -47,7 +47,7 @@ if(typeof document!=='undefined') {
     if(reachable){location.replace(dashboardTarget(location.hash));return;}
     const permission=await localAccessPermission(navigator);
     document.body.dataset.localAccess=permission;
-    heading.textContent=permission==='denied'||permission==='prompt'?'允许连接，':'打开应用，';accent.textContent='继续下载';
+    heading.textContent='安装桌面应用后';accent.textContent='才可以访问后台';
     status.textContent=permission==='denied'?'浏览器尚未允许连接本机。请在地址栏旁的网站权限中允许访问本地网络，再重新连接。':
       permission==='prompt'?'请允许浏览器访问本地网络，再重新连接电脑上的「视频下载助手」。':
       '尚未连接到本机应用。请先打开「视频下载助手」，再重新连接。';

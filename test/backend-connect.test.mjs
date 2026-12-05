@@ -61,7 +61,7 @@ test('browser permission states remain distinct from an app that has not started
 test('granting browser access reconnects automatically without a second button click',async()=>{
  const permission={state:'prompt',addEventListener(type,fn){this[type]=fn;}};
  const fixture=connectionFixture([new Error('blocked'),{type:'opaque'}],permission);await fixture.tick();
- assert.equal(fixture.nodes.get('connection-title').textContent,'允许连接，');
+ assert.equal(fixture.nodes.get('connection-title').textContent,'安装桌面应用后');
  permission.state='granted';await permission.change();await fixture.tick();
  assert.deepEqual(fixture.navigations,['http://127.0.0.1:19865/dashboard#tools']);
 });
