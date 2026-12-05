@@ -15,14 +15,14 @@ test('connection checks reject failed and timed out requests and accept a decode
   assert.equal(await probeBackend(imageFactory(true)),true);
 });
 
-function connectionFixture(outcomes) {
+function connectionFixture(outcomes,permissionStatus) {
   const nodes=new Map(),navigations=[];
   for(const id of ['connection-accent','connection-title','connection-status','connection-help','connection-retry','connection-download','connection-manual'])nodes.set(id,{hidden:false,disabled:false,textContent:'',addEventListener(type,fn){this[type]=fn;}});
   const context=vm.createContext({queueMicrotask,setTimeout,clearTimeout,console,
     detectDownloadDevice:async()=>({os:'mac',key:'mac-universal'}),
     Image:class {removeAttribute(){} set src(value){const next=outcomes.shift();queueMicrotask(()=>next instanceof Error?this.onerror?.():this.onload?.());}},
     document:{getElementById:id=>nodes.get(id),querySelectorAll:()=>[],querySelector:()=>({getAttribute:()=>'/installer'}),body:{dataset:{},setAttribute(){},removeAttribute(){}}},
-    navigator:{userAgent:'Mac',platform:'MacIntel'},window:{addEventListener(){}},
+    navigator:{userAgent:'Mac',platform:'MacIntel',permissions:permissionStatus?{query:async()=>permissionStatus}:undefined},window:{addEventListener(){}},
     location:{hash:'#tools',replace:url=>navigations.push(url)},
   });
   vm.runInContext(fs.readFileSync(new URL('../public/backend-connect.js',import.meta.url),'utf8').replace(/^import.*\n/,'').replaceAll('export ',''),context);
@@ -56,4 +56,12 @@ test('static connection page embeds its assets and never accepts an external red
 test('browser permission states remain distinct from an app that has not started',async()=>{
  for(const state of ['granted','prompt','denied'])assert.equal(await localAccessPermission({permissions:{query:async()=>({state})}}),state);
  assert.equal(await localAccessPermission({}),'unknown');
+});
+
+test('granting browser access reconnects automatically without a second button click',async()=>{
+ const permission={state:'prompt',addEventListener(type,fn){this[type]=fn;}};
+ const fixture=connectionFixture([new Error('blocked'),{type:'opaque'}],permission);await fixture.tick();
+ assert.equal(fixture.nodes.get('connection-title').textContent,'允许连接，');
+ permission.state='granted';await permission.change();await fixture.tick();
+ assert.deepEqual(fixture.navigations,['http://127.0.0.1:19865/dashboard#tools']);
 });

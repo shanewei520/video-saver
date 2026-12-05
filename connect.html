@@ -443,6 +443,9 @@ if(typeof document!=='undefined') {
   }
   manual.href=dashboardTarget(location.hash);
   retry.addEventListener('click',()=>connect(true));
+  if(navigator.permissions?.query)navigator.permissions.query({name:'local-network-access'}).then(permission=>{
+    permission.addEventListener('change',()=>{if(permission.state==='granted')connect();});
+  }).catch(()=>{});
   const os=/Windows/i.test(navigator.userAgent)?'windows':/Mac/i.test(navigator.platform)?'mac':'';
   for(const row of document.querySelectorAll('[data-launch-os]'))row.hidden=!!os&&row.dataset.launchOs!==os;
   detectDownloadDevice(navigator).then(device=>{
