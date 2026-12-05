@@ -96,3 +96,9 @@
 
 .setup-intro>.eyebrow{position:relative;top:-8px}
 @media(max-width:560px){.closing{padding-block:64px}}
+
+/* Give the existing homepage headline a little more breathing room. */
+#top .hero-platforms{margin-bottom:32px}
+#top .hero-description{margin-top:28px}
+#top .hero-actions{margin-top:40px}
+@media(max-width:560px){#top .hero-platforms{margin-bottom:26px}#top .hero-description{margin-top:24px}#top .hero-actions{margin-top:34px}}

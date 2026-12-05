@@ -48,7 +48,7 @@ $('#pair-plugin').addEventListener('click',async()=>{
  }
  const dialog=$('#pair-dialog');$('#pair-code').textContent='正在生成…';$('#pair-hint').textContent='连接码五分钟内有效，仅使用一次。';dialog.showModal();try{const result=await api('extensions/code',{});$('#pair-code').textContent=result.code;$('#copy-code').disabled=false;}catch(e){$('#pair-hint').textContent=e.message;$('#copy-code').disabled=true;}
 });
-$('#copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#pair-code').textContent);$('#pair-hint').textContent='已复制。打开浏览器工具栏里的视频下载助手图标，粘贴并连接。';}catch{$('#pair-hint').textContent='请手动选中上方连接码并复制。';}});
+$('#copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#pair-code').textContent);$('#pair-hint').textContent='已复制。打开浏览器工具栏里的小红书视频下载插件图标，粘贴并连接。';}catch{$('#pair-hint').textContent='请手动选中上方连接码并复制。';}});
 $('#revoke-plugin').addEventListener('click',async()=>{extensionAutoConnect.stop();await api('extensions/revoke',{});notice('插件配对已断开，已下载文件会保留。');await poll();});
 $('#shutdown').addEventListener('click',async()=>{if(state?.active&&!confirm('还有下载任务正在执行，仍要停止本地服务吗？'))return;try{await api('shutdown',{});notice('正在恢复网络并停止服务；如需授权，请完成系统提示。');}catch(e){notice(e.message);}});
 $('#xhs-link-form').addEventListener('submit',async event=>{
