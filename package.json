@@ -1,0 +1,31 @@
+{
+  "name": "local-channels-saver",
+  "version": "1.1.1",
+  "private": true,
+  "type": "module",
+  "description": "视频下载助手：微信视频号与小红书的本地下载工具、官网和统一后台",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "package": "node scripts/package.mjs",
+    "test": "node --test",
+    "check": "node scripts/check.mjs",
+    "desktop": "electron .",
+    "package:desktop": "node scripts/package.mjs && electron-builder --mac --win --publish never",
+    "package:mac": "node scripts/package.mjs && electron-builder --mac --publish never",
+    "package:windows": "node scripts/package.mjs && electron-builder --win --publish never",
+    "export:site": "node scripts/export-site.mjs",
+    "verify:release": "node scripts/verify-release.mjs"
+  },
+  "dependencies": {
+    "node-forge": "1.4.4"
+  },
+  "main": "desktop/main.cjs",
+  "author": "Video Saver",
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  }
+}

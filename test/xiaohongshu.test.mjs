@@ -1,0 +1,85 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import vm from 'node:vm';
+import { Readable } from 'node:stream';
+import { createExtensionGateway } from '../src/extension-gateway.mjs';
+import { normalizeFeed, publicFeed, mediaURL, qualityURL } from '../src/media.mjs';
+import { createApplication } from '../src/server.mjs';
+import { prepareCertificates } from '../src/certificates.mjs';
+
+const fixture={id:'6b12a64f000000000401bb8f',platform:'xiaohongshu',title:'当前笔记',author:'演示作者',stats:{likes:0,shares:'1.2万+',comments:9},url:'https://sns-video-bd.xhscdn.com/current.mp4?token=private-fixture',specs:[{fileFormat:'h264-0',width:1920,height:1080,label:'1080p',url:'https://sns-video-bd.xhscdn.com/high.mp4?token=private-quality'}]};
+const temp=()=>fs.mkdtempSync(path.join(os.tmpdir(),'shizhen-xhs-test-'));
+const port=()=>new Promise(resolve=>{const server=net.createServer();server.listen(0,'127.0.0.1',()=>{const n=server.address().port;server.close(()=>resolve(n));});});
+test('XHS media stays on its own CDN; private URLs never enter public metadata',()=>{
+  const feed=normalizeFeed(fixture);
+  assert.equal(feed.id,'xhs:'+fixture.id);assert.equal(feed.key,'');assert.equal(feed.encLimit,0);
+  assert.deepEqual(publicFeed(feed).stats,fixture.stats);
+  assert.match(qualityURL(feed,'h264-0').href,/high\.mp4/);
+  assert.throws(()=>qualityURL(feed,'guessed-quality'));
+  assert.throws(()=>mediaURL(fixture.url));assert.throws(()=>mediaURL('https://finder.video.qq.com/a','xiaohongshu'));
+  assert.throws(()=>normalizeFeed({...fixture,specs:[{fileFormat:'evil',url:'https://example.com/video.mp4'}]}));
+  assert.doesNotMatch(JSON.stringify(publicFeed(feed)),/private-fixture|private-quality|xhscdn|variants|"key"/);
+});
+test('extension pairing is single-use, origin-bound, persisted privately and revocable',t=>{
+  const directory=temp();t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+  const gate=createExtensionGateway(directory),id='a'.repeat(32),origin=`chrome-extension://${id}`;
+  const first=gate.createCode();
+  assert.throws(()=>gate.pair({id,code:first.code},'https://www.xiaohongshu.com'));
+  const paired=gate.pair({id,code:first.code},origin);
+  assert.throws(()=>gate.pair({id,code:first.code},origin));
+  const req={headers:{origin,'x-extension-id':id,'x-extension-token':paired.token}};
+  assert.equal(gate.authorize(req),true);assert.equal(gate.authorize({headers:{...req.headers,origin:'https://evil.example'}}),false);
+  assert.equal(gate.authorize({headers:{...req.headers,'x-extension-token':'wrong'}}),false);
+  assert.equal(fs.statSync(path.join(directory,'extensions.json')).mode&0o777,0o600);
+  const restarted=createExtensionGateway(directory);assert.equal(restarted.authorize(req),true);restarted.revoke();assert.equal(restarted.authorize(req),false);
+});
+test('extension extractor selects only the open note and prefers H264 without exposing unrelated notes',()=>{
+  const emitted=[];let tick;
+  const note={title:'当前视频',user:{nickname:'作者'},interactInfo:{likedCount:0,shareCount:'1.2万+',commentCount:9},video:{media:{stream:{h264:[{masterUrl:fixture.url,width:720,height:1280},{masterUrl:fixture.specs[0].url,width:1080,height:1920}],h265:[{masterUrl:'https://sns-video-bd.xhscdn.com/hevc.mp4',width:2160,height:3840}]}}}};
+  const scope={querySelector:()=>null};
+  const window={__INITIAL_STATE__:{note:{noteDetailMap:{[fixture.id]:{note},another:{note:{...note,title:'预加载视频'}}}}},postMessage:value=>emitted.push(value)};
+  const document={querySelector:()=>scope,getElementById:()=>null,addEventListener:()=>{}};
+  const location={pathname:'/explore/'+fixture.id,href:'https://www.xiaohongshu.com/explore/'+fixture.id,origin:'https://www.xiaohongshu.com'};
+  vm.runInNewContext(fs.readFileSync(new URL('../extension/xiaohongshu/extractor.js',import.meta.url),'utf8'),{window,document,location,URL,setInterval:callback=>{tick=callback;}});
+  tick();assert.equal(emitted.at(-1).note.title,'当前视频');assert.equal(emitted.at(-1).note.url,fixture.specs[0].url);assert.equal(emitted.at(-1).note.specs.length,2);assert.equal(emitted.at(-1).note.stats.likes,0);assert.equal(emitted.at(-1).note.stats.shares,'1.2万+');
+  delete note.interactInfo;scope.querySelector=selector=>selector==='.like-wrapper .count'?{textContent:'88'}:null;tick();assert.equal(emitted.at(-1).note.stats.likes,'88');assert.equal(emitted.at(-1).note.stats.shares,null);
+  location.pathname='/explore/unknown123';tick();assert.equal(emitted.at(-1).note,null);
+  location.pathname='/explore/'+fixture.id;note.video.media.stream={h264:[{masterUrl:'https://evil.example/video.mp4'}]};tick();assert.equal(emitted.at(-1).note,null);
+});
+test('paired extension downloads through backend into the XHS folder; history and library survive restart',async t=>{
+  const directory=temp();t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+  const appPort=await port(),proxyPort=await port(),data=path.join(directory,'data'),downloads=path.join(directory,'downloads');
+  const certificates=prepareCertificates(data),mp4=Buffer.from('000000186674797069736f6d0000020069736f6d69736f326d7034310000000866726565','hex');
+  const requested=[];const options={appPort,proxyPort,data,downloads,certificates,networkStatus:()=>({enabled:false}),resolveNoteLink:async()=>normalizeFeed(fixture),openMedia:async url=>{requested.push(String(url));const stream=Readable.from([mp4]);stream.headers={'content-length':String(mp4.length)};return stream;}};
+  let app=await createApplication(options);t.after(()=>app.close());
+  const base=`http://127.0.0.1:${appPort}`,id='b'.repeat(32),origin=`chrome-extension://${id}`;
+  const manager=(route,payload)=>fetch(base+'/api/'+route,{method:payload?'POST':'GET',headers:{'Connection':'close','X-Local-Token':app.token,...(payload?{'Content-Type':'application/json'}:{})},...(payload?{body:JSON.stringify(payload)}:{})});
+  const code=await manager('extensions/code',{}).then(r=>r.json());
+  const pair=await fetch(base+'/extension/pair',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({id,code:code.code})}).then(r=>r.json());
+  const ext=(route,payload={},override={})=>fetch(base+'/extension/'+route,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Extension-Id':id,'X-Extension-Token':pair.token,...override},body:JSON.stringify(payload)});
+  assert.equal((await ext('capture',{feed:fixture},{Origin:'https://evil.example'})).status,403);
+  assert.equal((await ext('capture',{feed:fixture},{'X-Extension-Token':'wrong'})).status,403);
+  const capture=await ext('capture',{feed:fixture}).then(r=>r.json());assert.equal(capture.id,'xhs:'+fixture.id);
+  const job=await ext('download',{feed:fixture,quality:'h264-0'}).then(r=>r.json());
+  let state;
+  for(let i=0;i<50;i++){state=await manager('state').then(r=>r.json());if(state.jobs[0]?.status==='done')break;await new Promise(r=>setTimeout(r,10));}
+  assert.equal(state.jobs[0].status,'done');assert.equal(state.jobs[0].platform,'xiaohongshu');assert.equal(state.jobs[0].exists,true);
+  assert.equal(requested[0],fixture.specs[0].url);assert.deepEqual(fs.readFileSync(path.join(downloads,'小红书',state.jobs[0].filename)),mp4);
+  assert.equal((await ext('download',{feed:fixture,quality:'h264-0'}).then(r=>r.json())).id,job.id);
+  assert.equal(state.library[0].available,true);assert.equal((await ext('state').then(r=>r.json())).jobs.length,1);
+  assert.equal((await manager('xiaohongshu/link',{url:'https://evil.example/video'})).status,400);
+  const link=await manager('xiaohongshu/link',{url:'https://www.xiaohongshu.com/explore/'+fixture.id+'?xsec_token=private-link'}).then(r=>r.json());
+  for(let i=0;i<50;i++){state=await manager('state').then(r=>r.json());if(state.linkTasks[0]?.status==='done'&&state.jobs.every(j=>j.status==='done'))break;await new Promise(r=>setTimeout(r,10));}
+  assert.equal(state.linkTasks[0].id,link.id);assert.equal(state.linkTasks[0].status,'done');assert.equal(state.jobs[0].status,'done');assert.equal(state.jobs[0].exists,true);
+  assert.doesNotMatch(JSON.stringify(state.linkTasks),/private-link|xsec_token/);
+  for(const file of ['history.json','library.json'])assert.doesNotMatch(fs.readFileSync(path.join(data,file),'utf8'),/private-fixture|private-quality|xhscdn/);
+  await ext('capture',{feed:{...fixture,stats:{likes:null,shares:null,comments:0}}});
+  const token=app.token;await app.close();app=await createApplication(options);
+  state=await manager('state').then(r=>r.json());assert.equal(app.token,token);assert.equal(state.library[0].available,false);assert.equal(state.jobs[0].exists,true);assert.equal(state.extensions.paired,true);
+  assert.deepEqual(state.library[0].stats,{likes:0,shares:'1.2万+',comments:0});
+  assert.equal((await fetch(base+'/dashboard')).status,200);assert.match(await fetch(base+'/').then(r=>r.text()),/视频下载助手/);
+});

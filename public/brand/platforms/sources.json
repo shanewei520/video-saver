@@ -1,0 +1,19 @@
+{
+  "retrievedAt": "2026-12-05",
+  "sources": [
+    {
+      "platform": "微信视频号",
+      "page": "https://channels.weixin.qq.com/",
+      "asset": "https://res.wx.qq.com/t/wx_fed/finder/helper/finder-helper-web/res/favicon-v2.ico",
+      "local": "wechat-channels.png",
+      "note": "官网 favicon 原图，原文件为 32×32 PNG"
+    },
+    {
+      "platform": "小红书",
+      "page": "https://www.xiaohongshu.com/",
+      "asset": "https://picasso-static.xiaohongshu.com/fe-platform/f43dc4a8baf03678996c62d8db6ebc01a82256ff.png",
+      "local": "xiaohongshu.png",
+      "note": "官网 apple-touch-icon，180×180 PNG"
+    }
+  ]
+}

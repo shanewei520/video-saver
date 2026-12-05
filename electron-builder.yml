@@ -1,0 +1,61 @@
+appId: local.video-saver.desktop
+productName: 视频下载助手
+copyright: 视频下载助手
+asar: true
+asarUnpack:
+  - scripts/windows-network.ps1
+directories:
+  output: dist/installers
+  buildResources: desktop
+files:
+  - desktop/main.cjs
+  - desktop/tray.png
+  - desktop/icon.png
+  - src/**
+  - public/**
+  - "!public/screenshots/**"
+  - scripts/mac-setup.mjs
+  - scripts/windows-setup.mjs
+  - scripts/windows-network.ps1
+  - extension/**
+  - package.json
+  - THIRD_PARTY_NOTICES.md
+  - LICENSE.isaac64
+extraResources:
+  - from: dist/xiaohongshu-extension-1.1.1.zip
+    to: downloads/xiaohongshu-extension-1.1.1.zip
+mac:
+  category: public.app-category.utilities
+  minimumSystemVersion: '13.0'
+  icon: desktop/icon.png
+  identity: '-'
+  signIgnore:
+    - '.*[.]lproj/.*'
+  target:
+    - target: dmg
+      arch: [arm64, x64, universal]
+  artifactName: video-saver-${version}-mac-${arch}.${ext}
+dmg:
+  title: 视频下载助手
+  contents:
+    - x: 150
+      y: 180
+    - x: 440
+      y: 180
+      type: link
+      path: /Applications
+win:
+  icon: desktop/icon.png
+  signExecutable: false
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: video-saver-${version}-windows-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+  include: desktop/installer.nsh

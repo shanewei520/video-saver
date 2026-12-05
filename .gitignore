@@ -1,0 +1,12 @@
+.local/
+dist/
+*.part
+.DS_Store
+test-results/
+*.srl
+node_modules/
+release/
+
+# Local verification captures contain browsing and download records.
+public/screenshots/
+VALIDATION.md

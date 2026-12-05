@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {ROOT,INSTALLERS,XHS_ARCHIVE_NAME} from '../src/config.mjs';
+const output=path.join(ROOT,'dist','website');
+const names=[...Object.values(INSTALLERS),XHS_ARCHIVE_NAME];
+const source=name=>path.join(ROOT,'dist',name.endsWith('.zip')?'':'installers',name);
+for(const name of names)if(!fs.existsSync(source(name)))throw new Error('缺少待发布安装包：'+name);
+fs.mkdirSync(path.join(output,'downloads'),{recursive:true});
+for(const name of ['style.css','app.js','downloads.js','download-device.js','brand'])fs.cpSync(path.join(ROOT,'public',name),path.join(output,name),{recursive:true});
+let html=fs.readFileSync(path.join(ROOT,'public/index.html'),'utf8').replace(/<meta name="local-token"[^>]*>/,'');
+for(const [key,name]of Object.entries(INSTALLERS))html=html.replaceAll('/downloads/'+key,'/downloads/'+encodeURIComponent(name));
+html=html.replaceAll('/downloads/xiaohongshu-extension.zip','/downloads/'+encodeURIComponent(XHS_ARCHIVE_NAME));
+html=html.replaceAll('/downloads/'+XHS_ARCHIVE_NAME,'/downloads/'+encodeURIComponent(XHS_ARCHIVE_NAME));
+html=html.replaceAll('href="/dashboard','href="http://127.0.0.1:19865/dashboard').replaceAll('href="/','href="./').replaceAll('src="/','src="./');
+fs.writeFileSync(path.join(output,'index.html'),html);
+for(const name of names)fs.copyFileSync(source(name),path.join(output,'downloads',name),fs.constants.COPYFILE_FICLONE);
+fs.writeFileSync(path.join(output,'README.txt'),'将本目录作为静态网站发布到 HTTPS 主机。首页与安装包均为静态文件；不包含管理 API、私钥、配对或下载记录。后台链接只指向访问者的 127.0.0.1。当前为未公证 / 未正式签名的内测安装包，正式发布前仍需签名和异机验证。\n');
+console.log('Static website ready: '+output);
