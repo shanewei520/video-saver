@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
-import {probeBackend,dashboardTarget} from '../public/backend-connect.js';
+import {probeBackend,dashboardTarget,localAccessPermission} from '../public/backend-connect.js';
 import {renderConnectionPage} from '../scripts/site-connection.mjs';
 
 function imageFactory(works) {
@@ -21,7 +21,7 @@ function connectionFixture(outcomes) {
   const context=vm.createContext({queueMicrotask,setTimeout,clearTimeout,console,
     detectDownloadDevice:async()=>({os:'mac',key:'mac-universal'}),
     Image:class {removeAttribute(){} set src(value){const next=outcomes.shift();queueMicrotask(()=>next instanceof Error?this.onerror?.():this.onload?.());}},
-    document:{getElementById:id=>nodes.get(id),querySelectorAll:()=>[],querySelector:()=>({getAttribute:()=>'/installer'}),body:{setAttribute(){},removeAttribute(){}}},
+    document:{getElementById:id=>nodes.get(id),querySelectorAll:()=>[],querySelector:()=>({getAttribute:()=>'/installer'}),body:{dataset:{},setAttribute(){},removeAttribute(){}}},
     navigator:{userAgent:'Mac',platform:'MacIntel'},window:{addEventListener(){}},
     location:{hash:'#tools',replace:url=>navigations.push(url)},
   });
@@ -51,4 +51,9 @@ test('static connection page embeds its assets and never accepts an external red
   assert(html.includes('已启动，重新连接'));
   assert.equal(dashboardTarget('#tools'),'http://127.0.0.1:19865/dashboard#tools');
   assert.equal(dashboardTarget('#https://evil.example'),'http://127.0.0.1:19865/dashboard');
+});
+
+test('browser permission states remain distinct from an app that has not started',async()=>{
+ for(const state of ['granted','prompt','denied'])assert.equal(await localAccessPermission({permissions:{query:async()=>({state})}}),state);
+ assert.equal(await localAccessPermission({}),'unknown');
 });

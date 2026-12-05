@@ -23,6 +23,11 @@ export function dashboardTarget(hash) {
   return 'http://127.0.0.1:19865/dashboard'+(['#tools','#library','#download-link'].includes(hash)?hash:'');
 }
 
+export async function localAccessPermission(nav) {
+  try{return (await nav.permissions.query({name:'local-network-access'})).state;}
+  catch{return 'unknown';}
+}
+
 if(typeof document!=='undefined') {
   const heading=document.getElementById('connection-title');
   const accent=document.getElementById('connection-accent');
@@ -32,21 +37,25 @@ if(typeof document!=='undefined') {
   const download=document.getElementById('connection-download');
   const manual=document.getElementById('connection-manual');
   let checking=false;
-  async function connect() {
+  async function connect(retryAttempt=false) {
     if(checking)return;
     checking=true;retry.disabled=true;retry.textContent='正在连接…';
     heading.textContent='正在连接，';accent.textContent='稍等片刻';
     status.textContent='应用已启动时，将直接进入下载后台。';
     document.body.setAttribute('aria-busy','true');
-    const reachable=await probeBackend();
+    const reachable=await probeBackend(undefined,retryAttempt?12000:1800);
     if(reachable){location.replace(dashboardTarget(location.hash));return;}
-    heading.textContent='打开应用，';accent.textContent='继续下载';
-    status.textContent='尚未连接到本机应用。请先打开「视频下载助手」，再重新连接。';
+    const permission=await localAccessPermission(navigator);
+    document.body.dataset.localAccess=permission;
+    heading.textContent=permission==='denied'||permission==='prompt'?'允许连接，':'打开应用，';accent.textContent='继续下载';
+    status.textContent=permission==='denied'?'浏览器尚未允许连接本机。请在地址栏旁的网站权限中允许访问本地网络，再重新连接。':
+      permission==='prompt'?'请允许浏览器访问本地网络，再重新连接电脑上的「视频下载助手」。':
+      '尚未连接到本机应用。请先打开「视频下载助手」，再重新连接。';
     steps.hidden=false;retry.disabled=false;retry.textContent='已启动，重新连接';checking=false;
     document.body.removeAttribute('aria-busy');
   }
   manual.href=dashboardTarget(location.hash);
-  retry.addEventListener('click',connect);
+  retry.addEventListener('click',()=>connect(true));
   const os=/Windows/i.test(navigator.userAgent)?'windows':/Mac/i.test(navigator.platform)?'mac':'';
   for(const row of document.querySelectorAll('[data-launch-os]'))row.hidden=!!os&&row.dataset.launchOs!==os;
   detectDownloadDevice(navigator).then(device=>{
