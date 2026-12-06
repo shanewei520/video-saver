@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {ROOT,INSTALLERS,XHS_ARCHIVE_NAME,RELEASE_VERSION} from '../src/config.mjs';
 import {renderConnectionPage} from './site-connection.mjs';
-const repository=process.argv[2]||'shanewei520/video-saver';
+const repository=process.argv[2]||'shanewei520/vimo';
 if(!/^[\w.-]+\/[\w.-]+$/.test(repository))throw new Error('Invalid GitHub repository');
 let html=fs.readFileSync(path.join(ROOT,'public/index.html'),'utf8');
 const read=name=>fs.readFileSync(path.join(ROOT,'public',name),'utf8');

@@ -222,7 +222,7 @@ export async function createApplication(options={}) {
         const file=bases.map(base=>path.join(base,filename.endsWith('.zip')?'':'installers',filename)).find(candidate=>{try{return fs.statSync(candidate).isFile();}catch{return false;}});
         if(!file){
           if(Object.values(INSTALLERS).includes(filename)||filename===XHS_ARCHIVE_NAME){
-            response.writeHead(302,{Location:`https://github.com/shanewei520/video-saver/releases/download/v${RELEASE_VERSION}/${encodeURIComponent(filename)}`,'Cache-Control':'no-store'});response.end();return;
+            response.writeHead(302,{Location:`https://github.com/shanewei520/vimo/releases/download/v${RELEASE_VERSION}/${encodeURIComponent(filename)}`,'Cache-Control':'no-store'});response.end();return;
           }
           json(response,404,{error:'此安装包尚未发布，请前往官网获取对应系统的版本。'});return;
         }

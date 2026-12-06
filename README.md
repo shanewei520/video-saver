@@ -2,8 +2,8 @@
 
 ViMo在微信视频号和小红书的原生操作栏加入下载入口，也可在网页后台粘贴小红书视频网址下载。由本地服务保存视频，在同一个后台查看浏览记录、下载进度和文件。官网与安装包也由本机服务提供。
 
-- 公开官网：<https://shanewei520.github.io/video-saver/>
-- 桌面与插件下载：<https://github.com/shanewei520/video-saver/releases/tag/v1.1.1>
+- 公开官网：<https://shanewei520.github.io/vimo/>
+- 桌面与插件下载：<https://github.com/shanewei520/vimo/releases/tag/v1.1.1>
 - 本机官网：<http://127.0.0.1:19865/>
 - 后台：<http://127.0.0.1:19865/dashboard>
 - 视频号：Mac / Windows 微信客户端，受限本地代理注入；Windows 真实微信接入待实机验证。
@@ -100,6 +100,6 @@ Mac 通用版是真实的 x86_64 + arm64 Mach-O 双架构应用，用于浏览�
 
 ## 官网与发布产物
 
-`public/index.html`、`public/style.css` 与 `public/app.js` 为官网源码。运行 `node scripts/export-github.mjs shanewei520/video-saver`，将生成的 `.local/github-site/index.html` 复制到仓库根目录的 `index.html`；根页面自带样式、脚本和品牌资源，下载链接指向对应版本的 GitHub Release，后台入口指向访问者自己的本机服务。
+`public/index.html`、`public/style.css` 与 `public/app.js` 为官网源码。运行 `node scripts/export-github.mjs shanewei520/vimo`，将生成的 `.local/github-site/index.html` 复制到仓库根目录的 `index.html`；根页面自带样式、脚本和品牌资源，下载链接指向对应版本的 GitHub Release，后台入口指向访问者自己的本机服务。
 
 GitHub Pages 使用 `main` 分支的根目录。安装包构建后运行 `npm run verify:release` 核对内嵌源码与 SHA-256；Release 包含 Apple / Intel / 通用版 Mac 安装包、Windows x64 安装包、浏览器插件与校验清单。本机证书、配对、下载记录、调试截图与依赖目录不进入 Git 仓库或分发包。

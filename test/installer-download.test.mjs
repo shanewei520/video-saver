@@ -34,6 +34,6 @@ test('packaged homepage serves every installer from the local release cache when
     fs.unlinkSync(path.join(cache,filename));
     const result=await get('/downloads/'+platform);
     assert.equal(result.status,302);
-    assert.equal(result.headers.location,`https://github.com/shanewei520/video-saver/releases/download/v${RELEASE_VERSION}/${encodeURIComponent(filename)}`);
+    assert.equal(result.headers.location,`https://github.com/shanewei520/vimo/releases/download/v${RELEASE_VERSION}/${encodeURIComponent(filename)}`);
   }
 });
